@@ -188,12 +188,49 @@ class Functions
 	}
 
 	public static function generate_transient_name( $prefix = '' , $transient_string = '' ) {
+		global $psad_queries_cached_enable;
+		if ( $psad_queries_cached_enable != 'yes' ) return '';
+
+		$transient_string .= '&v=' . self::get_cached_variant();
 		$transient_name = $prefix . '-' . str_replace( array( '&', '=' ), array( '-', '_' ), $transient_string );
 		if ( strlen( $transient_name ) > 172 ) {
 			$transient_name = '';
 		}
 
 		return $transient_name;
+	}
+
+	// Short hash of the products version and of everything that changes prices and text for the visitor
+	public static function get_cached_variant() {
+		$variant = array( get_option( 'psad_queries_cached_version' ), is_user_logged_in(), get_woocommerce_currency(), determine_locale() );
+		if ( wc_tax_enabled() ) {
+			$variant[] = get_option( 'woocommerce_tax_display_shop' );
+			$variant[] = ! empty( \WC()->customer ) && \WC()->customer->is_vat_exempt();
+			// Tax rates only if they change the prices shown
+			if ( 'incl' === get_option( 'woocommerce_tax_display_shop' ) || get_option( 'woocommerce_price_display_suffix' ) || ! apply_filters( 'woocommerce_adjust_non_base_location_prices', true ) ) {
+				foreach ( array_merge( array( '' ), \WC_Tax::get_tax_class_slugs() ) as $tax_class ) {
+					foreach ( \WC_Tax::get_rates( $tax_class ) as $rate ) {
+						$variant[] = array( $tax_class, $rate['rate'], $rate['compound'] );
+					}
+				}
+			}
+		}
+
+		return substr( md5( wp_json_encode( $variant ) ), 0, 12 );
+	}
+
+	// Clear the queries cached if any product has been changed since they were cached, return false if a product is changed right now
+	public static function maybe_flush_cached() {
+		$product_version = \WC_Cache_Helper::get_transient_version( 'product' );
+		$query_version   = \WC_Cache_Helper::get_transient_version( 'product_query' );
+		if ( max( $product_version, $query_version ) >= time() ) return false;
+
+		if ( get_option( 'psad_queries_cached_version' ) !== $product_version . '_' . $query_version ) {
+			update_option( 'psad_queries_cached_version', $product_version . '_' . $query_version );
+			self::flush_cached();
+		}
+
+		return true;
 	}
 
 	public static function flush_cached_cat_list() {

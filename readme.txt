@@ -4,7 +4,7 @@ Contributors: a3rev, nguyencongtuan
 Tags: WooCommerce, WooCommerce Shop Page, WooCommerce Products, WooCommerce Product Display, WooCommerce Product sort.
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 2.4.5
+Stable tag: 2.4.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -120,6 +120,12 @@ On any WordPress install that has the WooCommerce plugin installed and activated
 
 
 == Changelog ==
+
+= 2.4.6 - 2026/12/21 =
+* This maintenance release has security hardening - please run this update now.
+* Security - Tightened input and permission checks on the settings and shop pages
+* Tweak - Cached queries are now cleared automatically when the status, visibility, price or stock of a product changes
+* Tweak - Pages opened with extra address parameters no longer use the cached queries
 
 = 2.4.5 - 2026/07/02 =
 * This maintenance release has a security patch - please run this update now.

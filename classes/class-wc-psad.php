@@ -38,7 +38,8 @@ class Main
 
 	public function init () {
 		global $psad_queries_cached_enable;
-		$psad_queries_cached_enable = get_option( 'psad_queries_cached_enable', 'no' );
+		$psad_queries_cached_enable = 'no';
+		add_action( 'template_redirect', array( $this, 'check_queries_cached' ), 1 );
 
 		add_filter('loop_shop_per_page', array( $this, 'limit_posts_per_page'),99);
 
@@ -67,6 +68,53 @@ class Main
 		add_action( 'wp_enqueue_scripts', array( $this, 'include_customized_style'), 12 );
 		//add_action( 'woocommerce_after_shop_loop', array( $this, 'psad_wp_enqueue_style'), 12 );
 
+	}
+
+	// Queries cached are only for plain page requests, and are cleared when a product is changed
+	public function check_queries_cached() {
+		global $psad_queries_cached_enable;
+
+		if ( get_option( 'psad_queries_cached_enable', 'no' ) == 'yes' && $this->is_plain_request() && Functions::maybe_flush_cached() ) {
+			$psad_queries_cached_enable = 'yes';
+		}
+	}
+
+	// The page's own address, with or without page number and sort
+	public function is_plain_request() {
+		global $wp_rewrite;
+
+		if ( ! is_post_type_archive( 'product' ) || 'GET' !== $_SERVER['REQUEST_METHOD'] ) return false;
+
+		$page_link        = wc_get_page_permalink( 'shop' );
+		$known_parameters = array();
+		$page_number      = '';
+		if ( get_option( 'permalink_structure' ) ) {
+			$page_number = '(/' . preg_quote( $wp_rewrite->pagination_base, '#' ) . '/[1-9][0-9]*)?';
+		} else {
+			$known_parameters['post_type'] = 'product';
+		}
+
+		$request_uri = explode( '?', $_SERVER['REQUEST_URI'], 2 );
+		$page_path   = untrailingslashit( (string) wp_parse_url( $page_link, PHP_URL_PATH ) );
+		if ( ! preg_match( '#^' . preg_quote( $page_path, '#' ) . $page_number . '/?$#D', $request_uri[0] ) ) return false;
+
+		parse_str( isset( $request_uri[1] ) ? $request_uri[1] : '', $parameters );
+
+		if ( isset( $parameters['orderby'] ) && is_string( $parameters['orderby'] ) && array_key_exists( $parameters['orderby'], apply_filters( 'woocommerce_catalog_orderby', $this->get_sort_options() ) ) ) {
+			unset( $parameters['orderby'] );
+		}
+		// Responsi theme adds _ with the time of the request to Endless Scroll requests
+		foreach ( array( 'paged', '_' ) as $name ) {
+			if ( isset( $parameters[ $name ] ) && $parameters[ $name ] === (string) absint( $parameters[ $name ] ) ) {
+				unset( $parameters[ $name ] );
+			}
+		}
+
+		foreach ( $parameters as $name => $value ) {
+			if ( ! isset( $known_parameters[ $name ] ) || $known_parameters[ $name ] !== $value ) return false;
+		}
+
+		return true;
 	}
 
 	public function remove_product_query_filters() {
@@ -430,7 +478,7 @@ class Main
 					$psad_shop_product_show_type = $global_psad_shop_product_show_type;
 				}
 
-				if ( isset( $_GET['orderby'] ) && ! empty( $_GET['orderby'] ) ) {
+				if ( ! empty( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ) {
 					$psad_shop_product_show_type = wc_clean( wp_unslash( $_GET['orderby'] ) );
 				}
 

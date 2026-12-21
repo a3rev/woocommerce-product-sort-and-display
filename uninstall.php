@@ -181,6 +181,7 @@ if ( get_option( $plugin_key . '_clean_on_deletion' ) == 1 ) {
 }
 
 // Delete the queries cached
+delete_option( 'psad_queries_cached_version' );
 global $wpdb;
 
 $wpdb->query( $wpdb->prepare( 'DELETE FROM '. $wpdb->options . ' WHERE option_name LIKE %s', '%a3_shop_cat%' ) );
