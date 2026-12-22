@@ -121,7 +121,7 @@ On any WordPress install that has the WooCommerce plugin installed and activated
 
 == Changelog ==
 
-= 2.4.6 - 2026/12/21 =
+= 2.4.6 - 2026/12/22 =
 * This maintenance release has security hardening - please run this update now.
 * Security - Tightened input and permission checks on the settings and shop pages
 * Tweak - Cached queries are now cleared automatically when the status, visibility, price or stock of a product changes
